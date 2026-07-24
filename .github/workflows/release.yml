@@ -30,7 +30,18 @@ jobs:
     - name: Checkout repo
       uses: actions/checkout@v4
       with:
-        submodules: 'recursive'
+        submodules: false
+    # Fetch only the submodules the ESP build needs (cppAT + the LovyanGFX display component),
+    # shallow, instead of a recursive clone of all of them. This skips the very large TI
+    # simplelink SDK, which is only used by ti_target_build. The insteadOf rewrite replaces the
+    # SSH submodule URLs (git@github.com:) with anonymous HTTPS, since the manual submodule update
+    # does not inherit the token-auth rewrite that actions/checkout applies to recursive fetches.
+    - name: Init ESP submodules
+      run: |
+        git config --global url."https://github.com/".insteadOf "git@github.com:"
+        git submodule update --init --recursive --depth 1 \
+          firmware/modules/cppAT \
+          firmware/adsbee_1090/esp/components/LovyanGFX
     # splash_data.{hh,cpp} are gitignored build artifacts that display.cpp #includes. build.sh
     # normally generates them on the host before the ESP build, but this workflow calls idf.py
     # directly, so generate them here for the display variant. The runner's checkout is mounted
