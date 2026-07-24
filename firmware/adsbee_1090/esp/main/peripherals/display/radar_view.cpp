@@ -47,32 +47,24 @@ constexpr uint16_t Rgb565(uint8_t r, uint8_t g, uint8_t b) {
 // runtime by RadarView::SetColorScheme(), fed from settings.display_color_scheme (synced from the
 // RP2040). Field order matches the RadarTheme struct; index order matches the DisplayColorScheme
 // enum in SettingsManager::Settings, so entry N here is the palette for scheme N there.
-//   0 Default        -- the original ADSBee radar palette (navy background, primary-colored data).
-//   1 High Contrast  -- pure black with full-brightness primaries; best in bright ambient light.
-//   2 Night (Red)    -- monochrome red on black to preserve dark-adapted night vision.
-//   3 Daylight       -- light background with dark elements for direct-sunlight legibility.
-//   4 Amber Phosphor -- retro amber CRT radar-scope look.
-//   5 Chromodynamics -- inspired by MagicStack's Chromodynamics editor theme
-//                       (github.com/MagicStack/Chromodynamics): near-black background with crimson,
-//                       cyan, lime, gold and purple syntax accents.
 constexpr RadarTheme kRadarThemes[] = {
-    // 0 -- Default: the original ADSBee radar palette.
+    // 0 -- Chromodynamics based theme
     {
-        Rgb565(4, 10, 28),      // background:   deep navy
-        Rgb565(16, 100, 32),    // grid:         dim green rings / crosshairs
-        Rgb565(255, 255, 255),  // label:        white cardinal (N/E/S/W) labels
-        Rgb565(255, 255, 255),  // center:       white receiver dot
-        Rgb565(255, 0, 0),      // target:       red aircraft
-        Rgb565(255, 255, 255),  // target_tag:   white callsign tag
-        Rgb565(90, 200, 255),   // target_cat:   cyan emitter-category tag
-        Rgb565(255, 255, 0),    // target_alt:   yellow altitude tag
-        Rgb565(0, 255, 0),      // vector:       green track vector
-        Rgb565(255, 0, 0),      // rim_dot:      red off-range bearing dots
-        Rgb565(255, 0, 255),    // runway:       magenta runway lines
-        Rgb565(110, 210, 230),  // runway_label: lighter teal airport idents
-        0x8410,                 // acquiring:    grey "acquiring" text
-        Rgb565(60, 140, 255),   // range:        blue range / distance text
-        Rgb565(70, 70, 80),     // trail:        dim, faint position trail
+        Rgb565(6, 6, 6),        // background:   near-black (editor bg #060606)
+        Rgb565(89, 89, 89),     // grid:         dim grey rings (gutter fg #595959)
+        Rgb565(198, 198, 198),  // label:        light grey labels (foreground #c6c6c6)
+        Rgb565(223, 223, 223),  // center:       near-white receiver dot (caret #dfdfdf)
+        Rgb565(232, 54, 79),    // target:       crimson aircraft (keyword #e8364f)
+        Rgb565(198, 198, 198),  // target_tag:   light grey callsign (foreground #c6c6c6)
+        Rgb565(102, 217, 239),  // target_cat:   cyan category (storage type #66d9ef)
+        Rgb565(211, 201, 112),  // target_alt:   gold altitude (string #d3c970)
+        Rgb565(166, 226, 46),   // vector:       lime green vector (function/class #a6e22e)
+        Rgb565(232, 54, 79),    // rim_dot:      crimson off-range dots (keyword #e8364f)
+        Rgb565(211, 60, 120),   // runway:       pink runway lines (tag localname #d33c78)
+        Rgb565(233, 156, 66),   // runway_label: orange airport idents (function arg #e99c42)
+        Rgb565(116, 116, 117),  // acquiring:    grey "acquiring" text (comment #747475)
+        Rgb565(154, 121, 215),  // range:        purple range / distance text (number #9a79d7)
+        Rgb565(74, 74, 80),     // trail:        faint grey position trail
     },
     // 1 -- High Contrast: black background, full-brightness data for bright ambient light.
     {
@@ -92,43 +84,25 @@ constexpr RadarTheme kRadarThemes[] = {
         Rgb565(0, 180, 255),    // range:        bright blue range / distance text
         Rgb565(120, 120, 130),  // trail:        light grey position trail
     },
-    // 2 -- Night (Red): monochrome red on black to preserve night vision.
+    // 2 - Default: original radar palette (no longer default, but kept for legacy naming reasons)
     {
-        Rgb565(0, 0, 0),        // background:   black
-        Rgb565(60, 0, 0),       // grid:         very dim red rings / crosshairs
-        Rgb565(200, 40, 40),    // label:        red cardinal labels
-        Rgb565(255, 80, 80),    // center:       bright red receiver dot
-        Rgb565(255, 40, 40),    // target:       red aircraft
-        Rgb565(200, 40, 40),    // target_tag:   red callsign tag
-        Rgb565(150, 30, 30),    // target_cat:   dark red category tag
-        Rgb565(255, 90, 90),    // target_alt:   light red altitude tag
-        Rgb565(180, 0, 0),      // vector:       red track vector
-        Rgb565(255, 40, 40),    // rim_dot:      red off-range bearing dots
-        Rgb565(120, 0, 0),      // runway:       dark red runway lines
-        Rgb565(160, 30, 30),    // runway_label: red airport idents
-        Rgb565(120, 20, 20),    // acquiring:    dim red "acquiring" text
-        Rgb565(200, 50, 50),    // range:        red range / distance text
-        Rgb565(60, 10, 10),     // trail:        very dim red position trail
+        Rgb565(4, 10, 28),      // background:   deep navy
+        Rgb565(16, 100, 32),    // grid:         dim green rings / crosshairs
+        Rgb565(255, 255, 255),  // label:        white cardinal (N/E/S/W) labels
+        Rgb565(255, 255, 255),  // center:       white receiver dot
+        Rgb565(255, 0, 0),      // target:       red aircraft
+        Rgb565(255, 255, 255),  // target_tag:   white callsign tag
+        Rgb565(90, 200, 255),   // target_cat:   cyan emitter-category tag
+        Rgb565(255, 255, 0),    // target_alt:   yellow altitude tag
+        Rgb565(0, 255, 0),      // vector:       green track vector
+        Rgb565(255, 0, 0),      // rim_dot:      red off-range bearing dots
+        Rgb565(255, 0, 255),    // runway:       magenta runway lines
+        Rgb565(110, 210, 230),  // runway_label: lighter teal airport idents
+        0x8410,                 // acquiring:    grey "acquiring" text
+        Rgb565(60, 140, 255),   // range:        blue range / distance text
+        Rgb565(70, 70, 80),     // trail:        dim, faint position trail
     },
-    // 3 -- Daylight (Bright): light background, dark data for direct-sunlight legibility.
-    {
-        Rgb565(232, 236, 240),  // background:   light grey
-        Rgb565(90, 120, 170),   // grid:         blue-grey rings / crosshairs
-        Rgb565(16, 24, 32),     // label:        near-black cardinal labels
-        Rgb565(16, 24, 32),     // center:       near-black receiver dot
-        Rgb565(192, 0, 0),      // target:       dark red aircraft
-        Rgb565(16, 24, 32),     // target_tag:   near-black callsign tag
-        Rgb565(0, 90, 140),     // target_cat:   dark teal category tag
-        Rgb565(128, 90, 0),     // target_alt:   dark amber altitude tag
-        Rgb565(0, 100, 32),     // vector:       dark green track vector
-        Rgb565(192, 0, 0),      // rim_dot:      dark red off-range bearing dots
-        Rgb565(150, 0, 150),    // runway:       dark magenta runway lines
-        Rgb565(0, 90, 120),     // runway_label: dark teal airport idents
-        Rgb565(90, 100, 110),   // acquiring:    mid-grey "acquiring" text
-        Rgb565(30, 70, 150),    // range:        dark blue range / distance text
-        Rgb565(170, 175, 185),  // trail:        light grey trail (darker than background)
-    },
-    // 4 -- Amber Phosphor: retro amber CRT radar-scope look.
+    // 3 -- Amber Phosphor: retro amber CRT radar-scope look.
     {
         Rgb565(0, 0, 0),        // background:   black
         Rgb565(74, 48, 0),      // grid:         dim amber rings / crosshairs
@@ -146,24 +120,41 @@ constexpr RadarTheme kRadarThemes[] = {
         Rgb565(255, 150, 0),    // range:        orange range / distance text
         Rgb565(80, 50, 0),      // trail:        very dim amber position trail
     },
-    // 5 -- Chromodynamics: MagicStack Chromodynamics editor theme mapped onto the radar. Comments
-    //      note the source syntax scope / hex each color is drawn from.
+    // 4 -- Night (Red): monochrome red on black to preserve night vision.
     {
-        Rgb565(6, 6, 6),        // background:   near-black (editor bg #060606)
-        Rgb565(89, 89, 89),     // grid:         dim grey rings (gutter fg #595959)
-        Rgb565(198, 198, 198),  // label:        light grey labels (foreground #c6c6c6)
-        Rgb565(223, 223, 223),  // center:       near-white receiver dot (caret #dfdfdf)
-        Rgb565(232, 54, 79),    // target:       crimson aircraft (keyword #e8364f)
-        Rgb565(198, 198, 198),  // target_tag:   light grey callsign (foreground #c6c6c6)
-        Rgb565(102, 217, 239),  // target_cat:   cyan category (storage type #66d9ef)
-        Rgb565(211, 201, 112),  // target_alt:   gold altitude (string #d3c970)
-        Rgb565(166, 226, 46),   // vector:       lime green vector (function/class #a6e22e)
-        Rgb565(232, 54, 79),    // rim_dot:      crimson off-range dots (keyword #e8364f)
-        Rgb565(211, 60, 120),   // runway:       pink runway lines (tag localname #d33c78)
-        Rgb565(233, 156, 66),   // runway_label: orange airport idents (function arg #e99c42)
-        Rgb565(116, 116, 117),  // acquiring:    grey "acquiring" text (comment #747475)
-        Rgb565(154, 121, 215),  // range:        purple range / distance text (number #9a79d7)
-        Rgb565(74, 74, 80),     // trail:        faint grey position trail
+        Rgb565(0, 0, 0),        // background:   black
+        Rgb565(60, 0, 0),       // grid:         very dim red rings / crosshairs
+        Rgb565(200, 40, 40),    // label:        red cardinal labels
+        Rgb565(255, 80, 80),    // center:       bright red receiver dot
+        Rgb565(255, 40, 40),    // target:       red aircraft
+        Rgb565(200, 40, 40),    // target_tag:   red callsign tag
+        Rgb565(150, 30, 30),    // target_cat:   dark red category tag
+        Rgb565(255, 90, 90),    // target_alt:   light red altitude tag
+        Rgb565(180, 0, 0),      // vector:       red track vector
+        Rgb565(255, 40, 40),    // rim_dot:      red off-range bearing dots
+        Rgb565(120, 0, 0),      // runway:       dark red runway lines
+        Rgb565(160, 30, 30),    // runway_label: red airport idents
+        Rgb565(120, 20, 20),    // acquiring:    dim red "acquiring" text
+        Rgb565(200, 50, 50),    // range:        red range / distance text
+        Rgb565(60, 10, 10),     // trail:        very dim red position trail
+    },
+    // 5 -- Daylight (Bright): light background, dark data for direct-sunlight legibility.
+    {
+        Rgb565(232, 236, 240),  // background:   light grey
+        Rgb565(90, 120, 170),   // grid:         blue-grey rings / crosshairs
+        Rgb565(16, 24, 32),     // label:        near-black cardinal labels
+        Rgb565(16, 24, 32),     // center:       near-black receiver dot
+        Rgb565(192, 0, 0),      // target:       dark red aircraft
+        Rgb565(16, 24, 32),     // target_tag:   near-black callsign tag
+        Rgb565(0, 90, 140),     // target_cat:   dark teal category tag
+        Rgb565(128, 90, 0),     // target_alt:   dark amber altitude tag
+        Rgb565(0, 100, 32),     // vector:       dark green track vector
+        Rgb565(192, 0, 0),      // rim_dot:      dark red off-range bearing dots
+        Rgb565(150, 0, 150),    // runway:       dark magenta runway lines
+        Rgb565(0, 90, 120),     // runway_label: dark teal airport idents
+        Rgb565(90, 100, 110),   // acquiring:    mid-grey "acquiring" text
+        Rgb565(30, 70, 150),    // range:        dark blue range / distance text
+        Rgb565(170, 175, 185),  // trail:        light grey trail (darker than background)
     },
 };
 static_assert(sizeof(kRadarThemes) / sizeof(kRadarThemes[0]) == RadarView::kNumColorSchemes,

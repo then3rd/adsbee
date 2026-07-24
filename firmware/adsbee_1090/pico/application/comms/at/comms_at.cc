@@ -250,15 +250,23 @@ CPP_AT_CALLBACK(CommsManager::ATDisplayColorSchemeCallback) {
 
 CPP_AT_CALLBACK(CommsManager::ATSimulationCallback) {
     switch (op) {
-        case '?':
-            // Reports "=<enabled>,<num_aircraft>".
-            CPP_AT_CMD_PRINTF("=%d,%d", settings_manager.settings.sim_mode_enabled ? 1 : 0,
-                              settings_manager.settings.sim_num_aircraft);
+        case '?': {
+            // Reports "=<enabled>,<num_aircraft>,<speed_mult>,<curviness>". Speed and curviness are
+            // printed as fixed-point (%d.%02d) since float printf is disabled in the nano libc build.
+            const float speed = settings_manager.settings.sim_speed_mult;
+            const float curv = settings_manager.settings.sim_curviness;
+            CPP_AT_CMD_PRINTF("=%d,%d,%d.%02d,%d.%02d", settings_manager.settings.sim_mode_enabled ? 1 : 0,
+                              settings_manager.settings.sim_num_aircraft, static_cast<int>(speed),
+                              static_cast<int>((speed - static_cast<int>(speed)) * 100.0f + 0.5f),
+                              static_cast<int>(curv),
+                              static_cast<int>((curv - static_cast<int>(curv)) * 100.0f + 0.5f));
             CPP_AT_SILENT_SUCCESS();
             break;
+        }
         case '=': {
             if (!CPP_AT_HAS_ARG(0)) {
-                CPP_AT_ERROR("Requires an argument (0 or 1). AT+SIM=<enabled>[,<num_aircraft>]");
+                CPP_AT_ERROR(
+                    "Requires an argument (0 or 1). AT+SIM=<enabled>[,<num_aircraft>[,<speed_mult>[,<curviness>]]]");
             }
             bool enabled;
             CPP_AT_TRY_ARG2NUM(0, enabled);
@@ -271,6 +279,28 @@ CPP_AT_CALLBACK(CommsManager::ATSimulationCallback) {
                                  SettingsManager::Settings::kMaxSimAircraft);
                 }
                 settings_manager.settings.sim_num_aircraft = static_cast<uint8_t>(num_aircraft);
+            }
+            if (CPP_AT_HAS_ARG(2)) {
+                float speed_mult;
+                CPP_AT_TRY_ARG2NUM(2, speed_mult);
+                if (speed_mult < SettingsManager::Settings::kMinSimSpeedMult ||
+                    speed_mult > SettingsManager::Settings::kMaxSimSpeedMult) {
+                    CPP_AT_ERROR("Simulation speed multiplier must be between %d and %d.",
+                                 static_cast<int>(SettingsManager::Settings::kMinSimSpeedMult),
+                                 static_cast<int>(SettingsManager::Settings::kMaxSimSpeedMult));
+                }
+                settings_manager.settings.sim_speed_mult = speed_mult;
+            }
+            if (CPP_AT_HAS_ARG(3)) {
+                float curviness;
+                CPP_AT_TRY_ARG2NUM(3, curviness);
+                if (curviness < SettingsManager::Settings::kMinSimCurviness ||
+                    curviness > SettingsManager::Settings::kMaxSimCurviness) {
+                    CPP_AT_ERROR("Simulation curviness must be between %d and %d.",
+                                 static_cast<int>(SettingsManager::Settings::kMinSimCurviness),
+                                 static_cast<int>(SettingsManager::Settings::kMaxSimCurviness));
+                }
+                settings_manager.settings.sim_curviness = curviness;
             }
             // The simulation runs on the ESP32; push the updated settings over SPI so it picks them up.
             settings_manager.SyncToCoprocessors();
@@ -1475,8 +1505,8 @@ const CppAT::ATCommandDef_t at_command_list[] = {
     {.command = "DISPLAY_SCHEME",
      .min_args = 0,
      .max_args = 1,
-     .help_string = "AT+DISPLAY_SCHEME=<0-5>\r\n\tSet the radar color scheme: 0=Default, 1=High Contrast, "
-                    "2=Night (red), 3=Daylight, 4=Amber, 5=Chromodynamics.\r\n\tAT+DISPLAY_SCHEME?\r\n\tQuery "
+     .help_string = "AT+DISPLAY_SCHEME=<0-5>\r\n\tSet the radar color scheme: 1=Chromodynamics, 2=High Contrast, 3=Original, "
+                    "4=Amber, 5=Night (red), 6=Daylight.\r\n\tAT+DISPLAY_SCHEME?\r\n\tQuery "
                     "the current scheme.",
      .callback = CPP_AT_BIND_MEMBER_CALLBACK(CommsManager::ATDisplayColorSchemeCallback, comms_manager)},
 #endif  // WITH_DISPLAY
@@ -1584,11 +1614,13 @@ const CppAT::ATCommandDef_t at_command_list[] = {
      .callback = CPP_AT_BIND_MEMBER_CALLBACK(CommsManager::ATSettingsCallback, comms_manager)},
     {.command = "SIM",
      .min_args = 0,
-     .max_args = 2,
+     .max_args = 4,
      .help_string = "Enable demo/simulation mode: inject synthetic moving aircraft (shown on the radar "
                     "display, web UI, and output feeds) with no live RF needed.\r\n\tAT+SIM=<enabled>[,"
-                    "<num_aircraft>]\r\n\tenabled = [0 1], num_aircraft = [1..12].\r\n\tAT+SIM?\r\n\tQuery "
-                    "the current simulation state.",
+                    "<num_aircraft>[,<speed_mult>[,<curviness>]]]\r\n\tenabled = [0 1], num_aircraft = "
+                    "[1..12], speed_mult = [0.1..20.0] (motion speed, 1.0 = realistic), curviness = "
+                    "[0.0..10.0] (heading wander, 0.0 = straight).\r\n\tAT+SIM?\r\n\tQuery the current "
+                    "simulation state.",
      .callback = CPP_AT_BIND_MEMBER_CALLBACK(CommsManager::ATSimulationCallback, comms_manager)},
     {.command = "SUBG_ENABLE",
      .min_args = 0,

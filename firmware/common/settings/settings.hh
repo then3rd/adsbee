@@ -13,7 +13,7 @@
 #include "pico/rand.h"
 #endif
 
-static constexpr uint32_t kSettingsVersion = 17;  // Change this when settings format changes!
+static constexpr uint32_t kSettingsVersion = 18;  // Change this when settings format changes!
 static constexpr uint32_t kDeviceInfoVersion = 2;
 
 class SettingsManager {
@@ -230,12 +230,12 @@ class SettingsManager {
         // lockstep with kRadarThemes in radar_view.cpp (a static_assert in display.cpp enforces the
         // count).
         enum DisplayColorScheme : uint8_t {
-            kDisplayColorSchemeDefault = 0,         // Original ADSBee palette (navy background).
+            kDisplayColorSchemeChromodynamics = 0,  // Chromodynamics editor theme.
             kDisplayColorSchemeHighContrast = 1,    // Black + full-brightness primaries.
-            kDisplayColorSchemeNightRed = 2,        // Monochrome red on black (night vision).
-            kDisplayColorSchemeDaylight = 3,        // Light background, dark elements (sunlight).
-            kDisplayColorSchemeAmber = 4,           // Retro amber CRT radar-scope look.
-            kDisplayColorSchemeChromodynamics = 5,  // MagicStack Chromodynamics editor theme.
+            kDisplayColorSchemeDefault = 2,         // Original ADSBee palette (navy background).
+            kDisplayColorSchemeAmber = 3,           // Retro amber CRT radar-scope look.
+            kDisplayColorSchemeNightRed = 4,        // Monochrome red on black (night vision).
+            kDisplayColorSchemeDaylight = 5,        // Light background, dark elements (sunlight).
             kNumDisplayColorSchemes                 // Sentinel: count of schemes.
         };
         static constexpr uint8_t kDefaultDisplayColorScheme = kDisplayColorSchemeDefault;
@@ -251,6 +251,22 @@ class SettingsManager {
         static constexpr uint8_t kDefaultSimAircraft = 6;
         bool sim_mode_enabled = false;
         uint8_t sim_num_aircraft = kDefaultSimAircraft;
+
+        // Simulation speed multiplier. Scales how fast the synthetic aircraft travel across the
+        // scene (1.0 = realistic knots-based motion). Higher values make the demo livelier / cover
+        // the map faster; lower values slow it down. Consumed on the ESP32 (Simulation::Update).
+        static constexpr float kDefaultSimSpeedMult = 1.0f;
+        static constexpr float kMinSimSpeedMult = 0.1f;
+        static constexpr float kMaxSimSpeedMult = 20.0f;
+        float sim_speed_mult = kDefaultSimSpeedMult;
+
+        // Simulation "curviness": scales the per-tick random heading drift applied to each synthetic
+        // aircraft (1.0 = the default gentle wander, 0.0 = dead-straight tracks). Higher values make
+        // the tracks curve/weave more aggressively. Consumed on the ESP32 (Simulation::Update).
+        static constexpr float kDefaultSimCurviness = 1.0f;
+        static constexpr float kMinSimCurviness = 0.0f;
+        static constexpr float kMaxSimCurviness = 10.0f;
+        float sim_curviness = kDefaultSimCurviness;
 
         /**
          * Default constructor.

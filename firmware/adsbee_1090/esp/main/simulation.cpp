@@ -152,17 +152,24 @@ void Simulation::Update(uint32_t now_ms) {
 
     const float cos_lat = fmaxf(0.01f, cosf(center_lat_deg_ * kDegToRad));
 
+    // User-tunable knobs (AT+SIM). Speed scales how far aircraft travel per tick; curviness scales
+    // the random heading drift. Clamp defensively in case a stale/out-of-range value was synced.
+    const float speed_mult = fmaxf(SettingsManager::Settings::kMinSimSpeedMult,
+                                   fminf(settings.sim_speed_mult, SettingsManager::Settings::kMaxSimSpeedMult));
+    const float curviness = fmaxf(SettingsManager::Settings::kMinSimCurviness,
+                                  fminf(settings.sim_curviness, SettingsManager::Settings::kMaxSimCurviness));
+
     for (uint8_t i = 0; i < num_tracks_; i++) {
         Track& t = tracks_[i];
 
         // Integrate great-circle-ish motion (flat-earth approximation is fine at these ranges).
-        const float dist_m = t.speed_kts * kKtsToMetersPerSec * dt_s;
+        const float dist_m = t.speed_kts * kKtsToMetersPerSec * dt_s * speed_mult;
         const float hdg_rad = t.heading_deg * kDegToRad;
         t.lat_deg += (dist_m * cosf(hdg_rad)) / kMetersPerDegLat;
         t.lon_deg += (dist_m * sinf(hdg_rad)) / (kMetersPerDegLat * cos_lat);
 
-        // Gentle heading drift for a livelier picture.
-        t.heading_deg += RandRange(-4.0f, 4.0f) * dt_s;
+        // Gentle heading drift for a livelier picture, scaled by the curviness knob.
+        t.heading_deg += RandRange(-4.0f, 4.0f) * curviness * dt_s;
         if (t.heading_deg < 0.0f) t.heading_deg += 360.0f;
         if (t.heading_deg >= 360.0f) t.heading_deg -= 360.0f;
 
