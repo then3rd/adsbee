@@ -31,6 +31,15 @@ jobs:
       uses: actions/checkout@v4
       with:
         submodules: 'recursive'
+    # splash_data.{hh,cpp} are gitignored build artifacts that display.cpp #includes. build.sh
+    # normally generates them on the host before the ESP build, but this workflow calls idf.py
+    # directly, so generate them here for the display variant. The runner's checkout is mounted
+    # into the esp-idf-ci-action container, so idf.py picks up the generated files.
+    - name: Generate boot-splash image data
+      if: matrix.with_display == 'ON'
+      run: |
+        python3 -m pip install --user Pillow
+        python3 firmware/scripts/gen_splash_image.py
     - name: Build ESP32 firmware (WITH_DISPLAY=${{ matrix.with_display }})
       uses: espressif/esp-idf-ci-action@v1
       with:
