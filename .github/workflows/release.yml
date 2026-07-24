@@ -192,12 +192,14 @@ jobs:
         body: |
           Fork release of ADSBee 1090 with optional GC9A01 round-LCD radar support.
 
+          See [GC9A01-WIRING.md](GC9A01-WIRING.md) for how to physically connect the LCD to the aux expansion header.
+
           **Two flashable variants are attached:**
           - `combined-display.uf2` — GC9A01 radar display enabled (WITH_DISPLAY=ON).
           - `combined-default.uf2` — default build, comparable to upstream (display off).
 
           Flash the `combined-*.uf2` over USB, or use the matching `adsbee_1090-*.ota`
-          for over-the-air updates. See FORK_NOTES.md for build details and the
+          for over-the-air updates. See [FORK_NOTES.md](FORK_NOTES.md) for build details and the
           display-vs-Ethernet caveat.
         files: |
           dist/combined-display.uf2
