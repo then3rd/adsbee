@@ -37,7 +37,12 @@ jobs:
         esp_idf_version: release-v5.4
         target: esp32s3
         path: firmware/adsbee_1090/esp
-        command: idf.py -D WITH_DISPLAY=${{ matrix.with_display }} set-target esp32s3 build
+        # NOTE: do NOT run `set-target` here. It regenerates sdkconfig from Kconfig
+        # defaults (there is no sdkconfig.defaults to seed it), which drops
+        # CONFIG_HTTPD_WS_SUPPORT=y from the committed sdkconfig and makes
+        # httpd_ws_frame_t (used in websocket_server.hh) undeclared, breaking the
+        # build. The committed sdkconfig already targets esp32s3, matching firmware.yml.
+        command: idf.py -D WITH_DISPLAY=${{ matrix.with_display }} build
     - name: Upload ESP32 firmware
       uses: actions/upload-artifact@v4
       with:
