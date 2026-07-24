@@ -51,6 +51,7 @@ class Simulation {
         float lat_deg = 0.0f;
         float lon_deg = 0.0f;
         float heading_deg = 0.0f;  // 0 = north, clockwise.
+        float turn_rate_dps = 0.0f;  // Current turn rate (deg/s); integrated into heading for smooth arcs.
         float speed_kts = 0.0f;
         float altitude_ft = 0.0f;
         int32_t vertical_rate_fpm = 0;

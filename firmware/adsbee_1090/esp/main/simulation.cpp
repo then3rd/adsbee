@@ -23,6 +23,13 @@ constexpr float kKtsToMetersPerSec = 0.514444f;
 // stretched across the map. 0x0Axxxx is not a real allocated ICAO country block.
 constexpr uint32_t kSimIcaoBase = 0x0AC000;
 
+// Turn-rate dynamics for smooth, spline-like flight paths. Rather than kicking heading directly each
+// tick (which looks jagged), each track carries a turn rate that mean-reverts toward straight-and-
+// level while picking up small noise -- integrating this into heading yields smooth arcs.
+constexpr float kTurnRateReversionPerSec = 0.12f;  // Mean-reversion rate; ~8 s relaxation -> long arcs.
+constexpr float kTurnRateNoiseDps = 0.9f;          // Per-second noise amplitude driving the wander.
+constexpr float kMaxTurnRateDps = 3.0f;            // Turn-rate clamp at curviness == 1 (standard-rate turn).
+
 // A little variety in the symbol/tag; cycled by track index.
 constexpr ADSBTypes::EmitterCategory kSimCategories[] = {
     ADSBTypes::kEmitterCategoryLight,      ADSBTypes::kEmitterCategoryMedium1,
@@ -58,6 +65,7 @@ void Simulation::RespawnTrack(Track& track, int index, float range_km) {
     track.lon_deg = center_lon_deg_ + east_m / (kMetersPerDegLat * cos_lat);
 
     track.heading_deg = RandRange(0.0f, 360.0f);
+    track.turn_rate_dps = RandRange(-1.0f, 1.0f);  // Seed a gentle turn so a fresh aircraft is already curving.
     track.speed_kts = RandRange(120.0f, 480.0f);
     track.altitude_ft = RandRange(3000.0f, 40000.0f);
     track.vertical_rate_fpm = static_cast<int32_t>(RandRange(-1500.0f, 1500.0f));
@@ -168,8 +176,15 @@ void Simulation::Update(uint32_t now_ms) {
         t.lat_deg += (dist_m * cosf(hdg_rad)) / kMetersPerDegLat;
         t.lon_deg += (dist_m * sinf(hdg_rad)) / (kMetersPerDegLat * cos_lat);
 
-        // Gentle heading drift for a livelier picture, scaled by the curviness knob.
-        t.heading_deg += RandRange(-4.0f, 4.0f) * curviness * dt_s;
+        // Smoothly wander the turn rate (Ornstein-Uhlenbeck): mean-revert toward straight-and-level
+        // while adding small noise, both scaled by curviness. Integrating this into heading yields
+        // smooth arcs instead of a jittery per-tick random walk. curviness == 0 -> turn rate decays
+        // to 0 -> straight.
+        t.turn_rate_dps += (-t.turn_rate_dps * kTurnRateReversionPerSec +
+                            RandRange(-1.0f, 1.0f) * kTurnRateNoiseDps * curviness) * dt_s;
+        const float max_turn_dps = kMaxTurnRateDps * curviness;
+        t.turn_rate_dps = fmaxf(-max_turn_dps, fminf(t.turn_rate_dps, max_turn_dps));
+        t.heading_deg += t.turn_rate_dps * dt_s;
         if (t.heading_deg < 0.0f) t.heading_deg += 360.0f;
         if (t.heading_deg >= 360.0f) t.heading_deg -= 360.0f;
 
